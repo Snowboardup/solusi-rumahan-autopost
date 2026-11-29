@@ -663,9 +663,8 @@ def uji():
     """Uji koneksi tanpa menerbitkan: container IG & Threads dibuat tapi tidak diterbitkan
     (kedaluwarsa sendiri dalam 24 jam), foto FB diunggah tidak terbit lalu dihapus."""
     contoh = next((it for it in muat_jadwal() if it["jenis"] in ("ig_foto", "fb_foto")), None)
-    if not contoh:
-        raise SystemExit("Belum ada item foto di jadwal untuk diuji.")
-    url = url_media(contoh["gambar"])
+    gambar = contoh["gambar"] if contoh else "uji/uji.jpg"   # gambar khusus uji, tidak ada di jadwal
+    url = url_media(gambar)
     log(f"Media uji: {url}")
     hasil = 0
     try:
@@ -681,7 +680,7 @@ def uji():
     except Exception as e:
         hasil = 1
         log(f"  GAGAL FB: {e}")
-    if contoh["gambar"].lower().endswith((".jpg", ".jpeg")):
+    if gambar.lower().endswith((".jpg", ".jpeg")):
         try:
             cid = http("POST", f"{GRAPH}/{ig_user_id()}/media", "uji IG",
                        data={"image_url": url, "caption": "uji", "access_token": meta_token()})["id"]
