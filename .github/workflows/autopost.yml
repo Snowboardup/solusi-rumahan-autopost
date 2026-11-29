@@ -1,0 +1,48 @@
+name: autopost
+
+on:
+  schedule:
+    # tiap 10 menit, pukul 05:00-22:59 WIB (22:00-15:59 UTC)
+    - cron: "*/10 22-23,0-15 * * *"
+  workflow_dispatch:
+    inputs:
+      perintah:
+        description: "run = terbitkan yang sudah waktunya | dry = simulasi | cek = cek akun & jadwal | uji = uji koneksi tanpa posting"
+        required: true
+        default: "cek"
+        type: choice
+        options: [run, dry, cek, uji]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autopost
+  cancel-in-progress: false
+
+jobs:
+  autopost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Jalankan
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_APP_SECRET: ${{ secrets.THREADS_APP_SECRET }}
+          TOKEN_KEY: ${{ secrets.TOKEN_KEY }}
+          MEDIA_BASE_URL: https://snowboardup.github.io/solusi-rumahan-autopost/media
+          GIT_AUTOCOMMIT: "1"
+        run: |
+          git config user.name "autopost-bot"
+          git config user.email "autopost-bot@users.noreply.github.com"
+          python autopost.py ${{ github.event.inputs.perintah || 'run' }}
