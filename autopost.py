@@ -118,6 +118,34 @@ def meta_token():
     return env("META_TOKEN")
 
 
+_ID = {}
+
+
+def ig_user_id():
+    """ID akun IG: dari secret IG_USER_ID, atau dicari dari Halaman FB yang tertaut."""
+    if "ig" not in _ID:
+        v = env("IG_USER_ID", wajib=False)
+        if not v:
+            d = http("GET", f"{GRAPH}/{env('FB_PAGE_ID')}", "cari akun IG dari Halaman",
+                     params={"fields": "instagram_business_account", "access_token": meta_token()})
+            v = (d.get("instagram_business_account") or {}).get("id", "")
+            if not v:
+                raise ApiError("Halaman FB belum tertaut ke akun Instagram bisnis.")
+        _ID["ig"] = v
+    return _ID["ig"]
+
+
+def threads_user_id():
+    """ID Threads: dari secret THREADS_USER_ID, atau dicari dari token."""
+    if "th" not in _ID:
+        v = env("THREADS_USER_ID", wajib=False)
+        if not v:
+            v = http("GET", f"{THREADS}/me", "cari ID Threads",
+                     params={"fields": "id", "access_token": threads_token()})["id"]
+        _ID["th"] = v
+    return _ID["th"]
+
+
 def page_token():
     """Token Halaman FB dari token system user (tidak kedaluwarsa)."""
     global _PAGE_TOKEN
@@ -349,7 +377,7 @@ def ig_tunggu_container(cid, maks_detik):
 def ig_terbitkan(params, maks_detik, dry):
     if dry:
         return {"dry": True}
-    ig = env("IG_USER_ID")
+    ig = ig_user_id()
     params = dict(params, access_token=meta_token())
     cid = http("POST", f"{GRAPH}/{ig}/media", "buat container IG", data=params)["id"]
     ig_tunggu_container(cid, maks_detik)
@@ -391,7 +419,7 @@ def threads_utas(item, progres, dry, simpan):
     if dry:
         return {"dry": True, "bagian": len(bagian)}
     tok = threads_token()
-    uid = env("THREADS_USER_ID")
+    uid = threads_user_id()
     ids = list(progres.get("threads_ids", []))
     for i in range(len(ids), len(bagian)):
         data = {"text": bagian[i], "access_token": tok}
@@ -586,7 +614,7 @@ def cek():
         log(f"  {'OK   ' if hasil else 'GAGAL'} {nama} {ket}")
 
     log("Cek secret & akun:")
-    for n in ("META_TOKEN", "FB_PAGE_ID", "IG_USER_ID", "THREADS_TOKEN", "THREADS_USER_ID", "TOKEN_KEY", "MEDIA_BASE_URL"):
+    for n in ("META_TOKEN", "FB_PAGE_ID", "THREADS_TOKEN", "TOKEN_KEY", "MEDIA_BASE_URL"):
         baris(f"secret {n}", bool(os.environ.get(n)))
     try:
         d = http("GET", f"{GRAPH}/{env('FB_PAGE_ID')}", "Halaman FB",
@@ -595,10 +623,10 @@ def cek():
     except (Exception, SystemExit) as e:
         baris("Halaman Facebook", False, str(e))
     try:
-        d = http("GET", f"{GRAPH}/{env('IG_USER_ID')}", "akun IG",
+        d = http("GET", f"{GRAPH}/{ig_user_id()}", "akun IG",
                  params={"fields": "username", "access_token": meta_token()})
-        baris("Instagram", True, "@" + d.get("username", ""))
-        d = http("GET", f"{GRAPH}/{env('IG_USER_ID')}/content_publishing_limit", "kuota IG",
+        baris("Instagram", True, "@" + d.get("username", "") + f" (id {ig_user_id()})")
+        d = http("GET", f"{GRAPH}/{ig_user_id()}/content_publishing_limit", "kuota IG",
                  params={"fields": "quota_usage,config", "access_token": meta_token()})
         baris("kuota posting IG", True, json.dumps(d.get("data", [{}])[0]))
     except (Exception, SystemExit) as e:
@@ -606,9 +634,7 @@ def cek():
     try:
         d = http("GET", f"{THREADS}/me", "akun Threads",
                  params={"fields": "id,username", "access_token": threads_token()})
-        baris("Threads", True, "@" + d.get("username", ""))
-        if d.get("id") and os.environ.get("THREADS_USER_ID") and d["id"] != os.environ["THREADS_USER_ID"]:
-            baris("THREADS_USER_ID cocok", False, f"(seharusnya {d['id']})")
+        baris("Threads", True, "@" + d.get("username", "") + f" (id {d.get('id')})")
     except (Exception, SystemExit) as e:
         baris("Threads", False, str(e))
 
@@ -657,7 +683,7 @@ def uji():
         log(f"  GAGAL FB: {e}")
     if contoh["gambar"].lower().endswith((".jpg", ".jpeg")):
         try:
-            cid = http("POST", f"{GRAPH}/{env('IG_USER_ID')}/media", "uji IG",
+            cid = http("POST", f"{GRAPH}/{ig_user_id()}/media", "uji IG",
                        data={"image_url": url, "caption": "uji", "access_token": meta_token()})["id"]
             ig_tunggu_container(cid, 120)
             log(f"  OK    IG: container siap (tidak diterbitkan, id {cid})")
@@ -666,7 +692,7 @@ def uji():
             log(f"  GAGAL IG: {e}")
     try:
         tok = threads_token()
-        cid = http("POST", f"{THREADS}/{env('THREADS_USER_ID')}/threads", "uji Threads",
+        cid = http("POST", f"{THREADS}/{threads_user_id()}/threads", "uji Threads",
                    data={"media_type": "TEXT", "text": "uji koneksi", "access_token": tok})["id"]
         th_tunggu(cid, tok)
         log(f"  OK    Threads: container siap (tidak diterbitkan, id {cid})")

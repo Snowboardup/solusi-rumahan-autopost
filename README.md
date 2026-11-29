@@ -21,15 +21,15 @@ GitHub Actions berjalan tiap 10 menit, pukul 05:00–22:59 WIB. Jalannya bisa te
 
 ## Secrets (Settings > Secrets and variables > Actions)
 
+Wajib diisi:
+
 | Nama | Isi |
 |---|---|
 | `META_TOKEN` | Token system user Business Suite (tidak kedaluwarsa) dengan izin Halaman & Instagram |
-| `FB_PAGE_ID` | ID Halaman Facebook Solusi Rumahan |
-| `IG_USER_ID` | ID akun Instagram bisnis @solusi_ruma |
-| `THREADS_TOKEN` | Token pengguna Threads |
-| `THREADS_USER_ID` | ID pengguna Threads |
-| `THREADS_APP_SECRET` | App secret Threads. Opsional, untuk menukar token 1 jam menjadi 60 hari. |
-| `TOKEN_KEY` | Kata sandi acak panjang untuk mengenkripsi token Threads di repo |
+| `THREADS_TOKEN` | Token Threads 60 hari dari "Generator Token Pengguna" di aplikasi Meta |
+| `TOKEN_KEY` | Kalimat acak panjang buatanmu sendiri, untuk mengenkripsi token Threads yang diperpanjang otomatis |
+
+Opsional, karena sudah dicari otomatis: `FB_PAGE_ID` (bawaan 1494008427124081), `IG_USER_ID` (diambil dari Halaman), `THREADS_USER_ID` (diambil dari token), `THREADS_APP_SECRET` (hanya untuk menukar token 1 jam).
 
 Alamat media: `https://snowboardup.github.io/solusi-rumahan-autopost/media/...`. Halaman link-in-bio: https://snowboardup.github.io/solusi-rumahan-autopost/
 
